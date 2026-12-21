@@ -461,7 +461,7 @@ class KdbxHeader {
           crsAlgorithm =
               CrsAlgorithm.fromValue(BytesReader(bytes).readUint32());
         case _InnerField.innerRandomStreamKey:
-          protectedStreamKey = bytes;
+          protectedStreamKey = Uint8List.fromList(bytes);
         case _InnerField.binary:
           _readBinary(bytes);
         case _InnerField.endOfHeader:
@@ -507,9 +507,10 @@ class KdbxHeader {
     return true;
   }
 
-  void _readBinary(List<int> bytes) {
+  void _readBinary(Uint8List bytes) {
     final isProtected = bytes.first.isOdd;
-    final data = bytes.slice(1); // Actual data comes after the flag byte
+    final data = Uint8List.sublistView(
+        bytes, 1); // Actual data comes after the flag byte
 
     final binary = isProtected
         ? ProtectedBinary(protectedData: ProtectedData.fromBytes(data))
