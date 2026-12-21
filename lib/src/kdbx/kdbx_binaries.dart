@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:collection/collection.dart';
@@ -106,14 +107,16 @@ abstract class KdbxDataBinary extends KdbxBinary {
 /// A KDBX binary attachment with plain data.
 class PlainBinary extends KdbxDataBinary {
   @override
-  final List<int> data;
+  final Uint8List data;
 
   /// Whether the data is compressed with gzip.
   bool compressed;
 
   /// Constructs a [PlainBinary] containing the [data].
   /// If [compressed], the data will be serialized in gzip format.
-  PlainBinary({required this.data, required this.compressed}) : super._();
+  PlainBinary({required List<int> data, required this.compressed})
+      : data = Uint8List.fromList(data),
+        super._();
 
   @override
   XmlElement _toXml({

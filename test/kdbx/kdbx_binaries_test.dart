@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:kpasslib/kpasslib.dart';
 import 'package:test/test.dart';
 
@@ -129,6 +131,26 @@ void main() {
         expect(savedProtected!.data, 'secret'.codeUnits);
         expect(savedPlain!.data, [1, 2, 3]);
       }
+    });
+
+    test('detaches KDBX 4 plain binary and stream key from decoded payload',
+        () async {
+      final credentials =
+          KdbxCredentials(password: ProtectedData.fromString('pw'));
+      final db = KdbxDatabase.create(credentials: credentials, name: 'test');
+      db.createEntry(parent: db.root).binaries['plain'] = db.binaries.add(
+        PlainBinary(data: [10, 20, 30, 40], compressed: false),
+      );
+
+      final reopened = await KdbxDatabase.fromBytes(
+        data: await db.save(),
+        credentials: credentials,
+      );
+      final plain = reopened.binaries.all.single as PlainBinary;
+      final streamKey = reopened.header.protectedStreamKey as Uint8List;
+
+      expect(plain.data.buffer.lengthInBytes, plain.data.length);
+      expect(streamKey.buffer.lengthInBytes, streamKey.length);
     });
   });
 }
