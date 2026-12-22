@@ -6,7 +6,7 @@ import 'package:ffi/ffi.dart';
 import '../salsa20.dart';
 
 /// FFI signature for `salsa20_transform`.
-typedef Salsa20TransformC = Void Function(
+typedef Salsa20TransformC = Int32 Function(
   Pointer<Uint8> data,
   Uint32 dataLen,
   Pointer<Uint8> key,
@@ -15,7 +15,7 @@ typedef Salsa20TransformC = Void Function(
 );
 
 /// Dart signature for `salsa20_transform`.
-typedef Salsa20TransformDart = void Function(
+typedef Salsa20TransformDart = int Function(
   Pointer<Uint8> data,
   int dataLen,
   Pointer<Uint8> key,
@@ -49,7 +49,10 @@ class Salsa20Ffi extends Salsa20 {
       pData.asTypedList(dataLen).setAll(0, data);
       pKey.asTypedList(32).setAll(0, _key);
       pNonce.asTypedList(8).setAll(0, nonce);
-      _transformFn(pData, dataLen, pKey, pNonce, counter);
+      final status = _transformFn(pData, dataLen, pKey, pNonce, counter);
+      if (status != 0) {
+        throw StateError('salsa20_transform failed with status $status');
+      }
       return Uint8List.fromList(pData.asTypedList(dataLen));
     } finally {
       malloc.free(pData);
