@@ -25,83 +25,108 @@ fn slice_from_mut_ptr<'a>(ptr: *mut u8, len: usize) -> &'a mut [u8] {
     unsafe { slice::from_raw_parts_mut(ptr, len) }
 }
 
-fn aes_block_from_slice(chunk: &mut [u8]) -> Block {
-    Block::from(<[u8; AES_BLOCK_SIZE]>::try_from(chunk).unwrap())
+fn aes_block_from_slice(chunk: &[u8]) -> Option<Block> {
+    <[u8; AES_BLOCK_SIZE]>::try_from(chunk).ok().map(Block::from)
 }
 
 #[no_mangle]
-pub extern "C" fn aes256_transform_block(data: *mut u8, key: *const u8, rounds: u64) {
+pub extern "C" fn aes256_transform_block(data: *mut u8, key: *const u8, rounds: u64) -> i32 {
     if data.is_null() || key.is_null() {
-        return;
+        return -1;
     }
 
     let block = slice_from_mut_ptr(data, AES_BLOCK_SIZE);
     let key = slice_from_ptr(key, AES_KEY_SIZE);
 
-    let cipher = Aes256::new_from_slice(key).unwrap();
-    let mut block_data = aes_block_from_slice(block);
+    let Ok(cipher) = Aes256::new_from_slice(key) else {
+        return -1;
+    };
+    let Some(mut block_data) = aes_block_from_slice(block) else {
+        return -1;
+    };
     for _ in 0..rounds {
         cipher.encrypt_block(&mut block_data);
     }
     block.copy_from_slice(&block_data);
+    0
 }
 
 #[no_mangle]
-pub extern "C" fn aes256_encrypt_cbc(data: *mut u8, data_len: u32, key: *const u8, iv: *const u8) {
+pub extern "C" fn aes256_encrypt_cbc(
+    data: *mut u8,
+    data_len: u32,
+    key: *const u8,
+    iv: *const u8,
+) -> i32 {
     if data.is_null() || key.is_null() || iv.is_null() {
-        return;
+        return -1;
     }
 
     let data_len = data_len as usize;
     if data_len % AES_BLOCK_SIZE != 0 {
-        return;
+        return -1;
     }
 
     let data = slice_from_mut_ptr(data, data_len);
     let key = slice_from_ptr(key, AES_KEY_SIZE);
     let iv = slice_from_ptr(iv, AES_BLOCK_SIZE);
 
-    let cipher = Aes256::new_from_slice(key).unwrap();
+    let Ok(cipher) = Aes256::new_from_slice(key) else {
+        return -1;
+    };
     let mut previous = iv.to_owned();
 
     for chunk in data.chunks_exact_mut(AES_BLOCK_SIZE) {
         for i in 0..AES_BLOCK_SIZE {
             chunk[i] ^= previous[i];
         }
-        let mut block = aes_block_from_slice(chunk);
+        let Some(mut block) = aes_block_from_slice(chunk) else {
+            return -1;
+        };
         cipher.encrypt_block(&mut block);
         chunk.copy_from_slice(&block);
         previous.copy_from_slice(chunk);
     }
+    0
 }
 
 #[no_mangle]
-pub extern "C" fn aes256_decrypt_cbc(data: *mut u8, data_len: u32, key: *const u8, iv: *const u8) {
+pub extern "C" fn aes256_decrypt_cbc(
+    data: *mut u8,
+    data_len: u32,
+    key: *const u8,
+    iv: *const u8,
+) -> i32 {
     if data.is_null() || key.is_null() || iv.is_null() {
-        return;
+        return -1;
     }
 
     let data_len = data_len as usize;
     if data_len % AES_BLOCK_SIZE != 0 {
-        return;
+        return -1;
     }
 
     let data = slice_from_mut_ptr(data, data_len);
     let key = slice_from_ptr(key, AES_KEY_SIZE);
     let iv = slice_from_ptr(iv, AES_BLOCK_SIZE);
 
-    let cipher = Aes256::new_from_slice(key).unwrap();
+    let Ok(cipher) = Aes256::new_from_slice(key) else {
+        return -1;
+    };
     let mut previous = iv.to_owned();
 
     for chunk in data.chunks_exact_mut(AES_BLOCK_SIZE) {
         let current_block = chunk.to_owned();
-        let mut block = aes_block_from_slice(chunk);
+        let Some(mut block) = aes_block_from_slice(chunk) else {
+            return -1;
+        };
         cipher.decrypt_block(&mut block);
         for i in 0..AES_BLOCK_SIZE {
             chunk[i] = block[i] ^ previous[i];
         }
         previous.copy_from_slice(&current_block);
     }
+    0
 }
 
 #[no_mangle]
@@ -111,9 +136,9 @@ pub extern "C" fn chacha20_transform(
     key: *const u8,
     nonce: *const u8,
     counter: u32,
-) {
+) -> i32 {
     if data.is_null() || key.is_null() || nonce.is_null() {
-        return;
+        return -1;
     }
 
     let data_len = data_len as usize;
@@ -121,9 +146,16 @@ pub extern "C" fn chacha20_transform(
     let key = slice_from_ptr(key, CHACHA20_KEY_SIZE);
     let nonce = slice_from_ptr(nonce, CHACHA20_NONCE_SIZE);
 
-    let mut cipher = ChaCha20::new_from_slices(key, nonce).unwrap();
-    cipher.seek((counter as u64) << 6);
-    cipher.apply_keystream(data);
+    let Ok(mut cipher) = ChaCha20::new_from_slices(key, nonce) else {
+        return -1;
+    };
+    if cipher.try_seek((counter as u64) << 6).is_err() {
+        return -1;
+    }
+    if cipher.try_apply_keystream(data).is_err() {
+        return -1;
+    }
+    0
 }
 
 #[no_mangle]
@@ -133,9 +165,9 @@ pub extern "C" fn salsa20_transform(
     key: *const u8,
     nonce: *const u8,
     counter: u64,
-) {
+) -> i32 {
     if data.is_null() || key.is_null() || nonce.is_null() {
-        return;
+        return -1;
     }
 
     let data_len = data_len as usize;
@@ -143,9 +175,12 @@ pub extern "C" fn salsa20_transform(
     let key = slice_from_ptr(key, SALSA20_KEY_SIZE);
     let nonce = slice_from_ptr(nonce, SALSA20_NONCE_SIZE);
 
-    let mut cipher = Salsa20::new_from_slices(key, nonce).unwrap();
+    let Ok(mut cipher) = Salsa20::new_from_slices(key, nonce) else {
+        return -1;
+    };
     cipher.seek(counter << 6);
     cipher.apply_keystream(data);
+    0
 }
 
 #[no_mangle]
