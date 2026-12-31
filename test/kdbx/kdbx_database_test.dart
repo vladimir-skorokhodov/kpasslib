@@ -1245,5 +1245,21 @@ void main() {
         modTime,
       );
     });
+
+    test('throws UnsupportedValueError on unsupported cipher when saving', () {
+      final db = KdbxDatabase.create(
+        credentials: KdbxCredentials(password: ProtectedData.fromString('pw')),
+        name: 'test',
+      );
+      db.header.dataCipherUuid = KdbxUuid.random();
+      expect(
+        () => db.save(),
+        throwsA(
+          predicate((e) =>
+              e is UnsupportedValueError &&
+              e.toString().contains('unsupported cipher')),
+        ),
+      );
+    });
   });
 }

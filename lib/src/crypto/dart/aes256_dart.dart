@@ -139,8 +139,7 @@ class Aes256Dart extends Aes256 {
       }
     }
     if (!padding) return output;
-    final padLen = output.last;
-    return Uint8List.sublistView(output, 0, output.length - padLen);
+    return Aes256.unpadPkcs7(output);
   }
 
   void _encryptBlock(ByteData bd) {

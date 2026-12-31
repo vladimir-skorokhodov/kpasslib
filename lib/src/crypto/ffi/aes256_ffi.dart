@@ -6,15 +6,15 @@ import 'package:ffi/ffi.dart';
 import '../aes.dart';
 
 /// FFI signature for `aes256_transform_block`.
-typedef Aes256TransformBlockC = Void Function(
+typedef Aes256TransformBlockC = Int32 Function(
     Pointer<Uint8> data, Pointer<Uint8> key, Uint64 rounds);
 
 /// Dart signature for `aes256_transform_block`.
-typedef Aes256TransformBlockDart = void Function(
+typedef Aes256TransformBlockDart = int Function(
     Pointer<Uint8> data, Pointer<Uint8> key, int rounds);
 
 /// FFI signature for `aes256_cbc_encrypt` / `aes256_cbc_decrypt`.
-typedef Aes256CbcC = Void Function(
+typedef Aes256CbcC = Int32 Function(
   Pointer<Uint8> data,
   Uint32 dataLen,
   Pointer<Uint8> key,
@@ -22,7 +22,7 @@ typedef Aes256CbcC = Void Function(
 );
 
 /// Dart signature for `aes256_cbc_encrypt` / `aes256_cbc_decrypt`.
-typedef Aes256CbcDart = void Function(
+typedef Aes256CbcDart = int Function(
   Pointer<Uint8> data,
   int dataLen,
   Pointer<Uint8> key,
@@ -56,9 +56,14 @@ class Aes256Ffi extends Aes256 {
     try {
       pData.asTypedList(16).setAll(0, data);
       pKey.asTypedList(32).setAll(0, _key);
-      _transformFn(pData, pKey, rounds);
+      final status = _transformFn(pData, pKey, rounds);
+      if (status != 0) {
+        throw StateError('aes256_transform_block failed with status $status');
+      }
       data.setAll(0, pData.asTypedList(16));
     } finally {
+      pData.asTypedList(16).fillRange(0, 16, 0);
+      pKey.asTypedList(32).fillRange(0, 32, 0);
       malloc.free(pData);
       malloc.free(pKey);
     }
@@ -82,12 +87,14 @@ class Aes256Ffi extends Aes256 {
   }) {
     final decrypted = _cbcTransform(_decryptCbcFn, data, iv);
     if (!padding) return decrypted;
-    final padLen = decrypted.last;
-    return Uint8List.sublistView(decrypted, 0, decrypted.length - padLen);
+    return Aes256.unpadPkcs7(decrypted);
   }
 
   Uint8List _cbcTransform(Aes256CbcDart fn, Uint8List data, Uint8List iv) {
     final dataLen = data.length;
+    if (dataLen == 0) {
+      return Uint8List(0);
+    }
     final pData = malloc<Uint8>(dataLen);
     final pKey = malloc<Uint8>(32);
     final pIv = malloc<Uint8>(16);
@@ -95,9 +102,14 @@ class Aes256Ffi extends Aes256 {
       pData.asTypedList(dataLen).setAll(0, data);
       pKey.asTypedList(32).setAll(0, _key);
       pIv.asTypedList(16).setAll(0, iv);
-      fn(pData, dataLen, pKey, pIv);
+      final status = fn(pData, dataLen, pKey, pIv);
+      if (status != 0) {
+        throw StateError('aes256_cbc failed with status $status');
+      }
       return Uint8List.fromList(pData.asTypedList(dataLen));
     } finally {
+      pData.asTypedList(dataLen).fillRange(0, dataLen, 0);
+      pKey.asTypedList(32).fillRange(0, 32, 0);
       malloc.free(pData);
       malloc.free(pKey);
       malloc.free(pIv);

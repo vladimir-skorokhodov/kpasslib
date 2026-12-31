@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:kpasslib/kpasslib.dart';
 import 'package:kpasslib/src/utils/byte_utils.dart';
 import 'package:test/test.dart';
 
@@ -110,8 +111,14 @@ void main() {
       for (var i = 0; i < 100; i++) {
         reader.readUint8();
       }
-      bytes = reader.readBytes(5);
-      expect(bytes.length, 0);
+      expect(
+        () => reader.readBytes(5),
+        throwsA(isA<FileCorruptedError>()),
+      );
+      expect(
+        () => reader.readBytes(-1),
+        throwsA(isA<FileCorruptedError>()),
+      );
     });
   });
 }

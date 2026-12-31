@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../kdbx/kdbx_error.dart';
+
 /// A reader of bytes sequence.
 class BytesReader {
   final ByteData _data;
@@ -53,8 +55,8 @@ class BytesReader {
 
   /// Reads bytes sequence with [length].
   Uint8List readBytes(int length) {
-    if (_offset + length >= _data.lengthInBytes) {
-      return readBytesToEnd();
+    if (length < 0 || _offset + length > _data.lengthInBytes) {
+      throw const FileCorruptedError('unexpected end of data');
     }
 
     final result = _data.buffer.asUint8List(_offset, length);

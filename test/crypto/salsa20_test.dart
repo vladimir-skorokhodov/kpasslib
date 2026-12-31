@@ -47,6 +47,12 @@ void main() {
         skip: hasNative ? null : 'Native library not found', () {
       _testPartialLastBlock(cryptoFfi!);
     });
+
+    test('native handles empty data',
+        skip: hasNative ? null : 'Native library not found', () {
+      final salsa = cryptoFfi!.createSalsa20(key: Uint8List(32));
+      expect(salsa.transform(data: Uint8List(0), nonce: Uint8List(8)), isEmpty);
+    });
   });
 }
 

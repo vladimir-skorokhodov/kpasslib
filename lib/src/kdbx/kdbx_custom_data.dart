@@ -22,9 +22,7 @@ class KdbxCustomItem {
       modification == other.modification;
 
   @override
-  int get hashCode {
-    return value.hashCode + modification.hashCode;
-  }
+  int get hashCode => Object.hash(value, modification);
 }
 
 /// A KDBX custom data structure containing collection of [KdbxCustomItem].

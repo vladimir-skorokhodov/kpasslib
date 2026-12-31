@@ -102,6 +102,10 @@ class Argon2Ffi extends Argon2 {
 
       return Uint8List.fromList(outputPtr.asTypedList(_defaultHashLength));
     } finally {
+      passwordPtr.asTypedList(passwordLength).fillRange(0, passwordLength, 0);
+      outputPtr
+          .asTypedList(_defaultHashLength)
+          .fillRange(0, _defaultHashLength, 0);
       malloc.free(passwordPtr);
       malloc.free(saltPtr);
       malloc.free(outputPtr);

@@ -106,6 +106,43 @@ void main() {
       );
       expect(db.groups.isNotEmpty, isTrue);
     });
+
+    test('rejects invalid PKCS7 padding', () {
+      final aes = cryptoDart.createAes256(key: Uint8List(32));
+      final iv = Uint8List(16);
+      final badPadding = aes.encryptCbc(
+        data: Uint8List.fromList([...List.filled(15, 1), 2]),
+        iv: iv,
+        padding: false,
+      );
+      expect(
+          () => aes.decryptCbc(data: badPadding, iv: iv), throwsArgumentError);
+      expect(() => aes.decryptCbc(data: Uint8List(0), iv: iv),
+          throwsArgumentError);
+    });
+
+    test('native handles empty data without padding',
+        skip: hasNative ? null : 'Native library not found', () {
+      final aes = cryptoFfi!.createAes256(key: Uint8List(32));
+      final iv = Uint8List(16);
+      expect(
+          aes.encryptCbc(data: Uint8List(0), iv: iv, padding: false), isEmpty);
+      expect(
+          aes.decryptCbc(data: Uint8List(0), iv: iv, padding: false), isEmpty);
+    });
+
+    test('native rejects invalid PKCS7 padding',
+        skip: hasNative ? null : 'Native library not found', () {
+      final aes = cryptoFfi!.createAes256(key: Uint8List(32));
+      final iv = Uint8List(16);
+      final badPadding = aes.encryptCbc(
+        data: Uint8List.fromList([...List.filled(15, 1), 2]),
+        iv: iv,
+        padding: false,
+      );
+      expect(
+          () => aes.decryptCbc(data: badPadding, iv: iv), throwsArgumentError);
+    });
   });
 }
 

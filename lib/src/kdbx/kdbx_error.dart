@@ -5,6 +5,9 @@ sealed class KdbxError implements Exception {
 
   /// The description of the error.
   String get message => _message;
+
+  @override
+  String toString() => _message;
 }
 
 /// A error thrown if a KDBX file corruption detected.

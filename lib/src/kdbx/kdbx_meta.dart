@@ -501,12 +501,7 @@ class KdbxMeta {
         defaultUserChanged =
             KdbxTime.fromXmlText(text: node.innerText, isBinary: binaryTime);
       case XmlElem.dbMaintenanceHistoryDays:
-        try {
-          _maintenanceHistoryDays = int.tryParse(node.innerText);
-        } on FormatException catch (e) {
-          throw FileCorruptedError(
-              'cannot read maintenance history days: $e.message');
-        }
+        _maintenanceHistoryDays = int.tryParse(node.innerText);
       case XmlElem.dbColor:
         _color = node.innerText;
       case XmlElem.dbKeyChanged:

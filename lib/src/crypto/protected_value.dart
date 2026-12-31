@@ -37,7 +37,12 @@ class ProtectedData {
   }
 
   /// The plain data as text.
-  String get text => utf8.decode(bytes);
+  String get text {
+    final bytes = this.bytes;
+    final text = utf8.decode(bytes);
+    CryptoUtils.wipeData(bytes);
+    return text;
+  }
 
   /// The plain data as bytes.
   List<int> get bytes => CryptoUtils.transformXor(

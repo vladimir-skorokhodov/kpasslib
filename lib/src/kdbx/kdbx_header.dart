@@ -508,6 +508,9 @@ class KdbxHeader {
   }
 
   void _readBinary(Uint8List bytes) {
+    if (bytes.isEmpty) {
+      throw const FileCorruptedError('empty binary field');
+    }
     final isProtected = bytes.first.isOdd;
     final data = Uint8List.sublistView(
         bytes, 1); // Actual data comes after the flag byte
