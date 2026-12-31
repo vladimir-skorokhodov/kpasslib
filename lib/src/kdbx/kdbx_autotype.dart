@@ -40,9 +40,7 @@ class KdbxAutoTypeItem {
       keystrokeSequence == other.keystrokeSequence;
 
   @override
-  int get hashCode {
-    return window.hashCode + keystrokeSequence.hashCode;
-  }
+  int get hashCode => Object.hash(window, keystrokeSequence);
 }
 
 /// An autotype structure.
@@ -129,9 +127,10 @@ class KdbxAutoType {
       ListEquality().equals(items, other.items);
 
   @override
-  int get hashCode =>
-      enabled.hashCode +
-      obfuscation.hashCode +
-      defaultSequence.hashCode +
-      items.hashCode;
+  int get hashCode => Object.hash(
+        enabled,
+        obfuscation,
+        defaultSequence,
+        Object.hashAll(items),
+      );
 }

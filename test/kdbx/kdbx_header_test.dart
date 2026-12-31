@@ -341,8 +341,8 @@ void main() {
 
     test('throws error for bad compression flags', () {
       final credentials = KdbxCredentials();
-      final reader = BytesReader(
-          hex.decode('03d9a29a67fb4bb50100040003200000000111111111'));
+      final reader =
+          BytesReader(hex.decode('03d9a29a67fb4bb501000400030400000011111111'));
       expect(
           () => KdbxHeader.fromBytes(credentials: credentials, reader: reader),
           throwsA(predicate((e) =>

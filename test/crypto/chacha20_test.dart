@@ -61,6 +61,13 @@ void main() {
       await _testKdbxLoading(cryptoFfi!);
     });
 
+    test('native handles empty data',
+        skip: hasNative ? null : 'Native library not found', () {
+      final chacha = cryptoFfi!.createChaCha20(key: Uint8List(32));
+      expect(
+          chacha.transform(data: Uint8List(0), nonce: Uint8List(12)), isEmpty);
+    });
+
     test('native throws StateError on counter exhaustion',
         skip: hasNative ? null : 'Native library not found', () {
       final chacha = cryptoFfi!.createChaCha20(key: Uint8List(32));

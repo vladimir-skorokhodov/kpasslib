@@ -22,4 +22,21 @@ abstract class Aes256 {
     required Uint8List iv,
     bool padding = true,
   });
+
+  /// Validates and strips PKCS7 padding from decrypted [data].
+  static Uint8List unpadPkcs7(Uint8List data) {
+    if (data.isEmpty) {
+      throw ArgumentError('Invalid PKCS7 padding: empty data');
+    }
+    final padLen = data.last;
+    if (padLen < 1 || padLen > 16 || padLen > data.length) {
+      throw ArgumentError('Invalid PKCS7 padding length: $padLen');
+    }
+    for (var i = data.length - padLen; i < data.length; i++) {
+      if (data[i] != padLen) {
+        throw ArgumentError('Invalid PKCS7 padding bytes');
+      }
+    }
+    return Uint8List.sublistView(data, 0, data.length - padLen);
+  }
 }

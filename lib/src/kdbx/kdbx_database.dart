@@ -141,7 +141,7 @@ class KdbxDatabase {
     try {
       xml = XmlDocument.parse(xmlString);
     } on XmlException catch (e) {
-      throw FileCorruptedError('bad xml: $e.toString()');
+      throw FileCorruptedError('bad xml: $e');
     }
 
     return _xmlToDB(
@@ -706,16 +706,21 @@ class KdbxDatabase {
     }
 
     try {
-      final aes = Crypto.engine.createAes256(key: cipherKey);
-      return switch (cipherId.string) {
-        CipherId.aes => encrypt
-            ? aes.encryptCbc(data: data, iv: iv)
-            : aes.decryptCbc(data: data, iv: iv),
-        CipherId.chaCha20 => Crypto.engine
-            .createChaCha20(key: cipherKey)
-            .transform(data: data, nonce: iv),
-        _ => throw UnsupportedValueError('unsupported cipher')
-      };
+      switch (cipherId.string) {
+        case CipherId.aes:
+          final aes = Crypto.engine.createAes256(key: cipherKey);
+          return encrypt
+              ? aes.encryptCbc(data: data, iv: iv)
+              : aes.decryptCbc(data: data, iv: iv);
+        case CipherId.chaCha20:
+          return Crypto.engine
+              .createChaCha20(key: cipherKey)
+              .transform(data: data, nonce: iv);
+        default:
+          throw UnsupportedValueError('unsupported cipher');
+      }
+    } on KdbxError {
+      rethrow;
     } catch (_) {
       throw InvalidCredentialsError('invalid key');
     }

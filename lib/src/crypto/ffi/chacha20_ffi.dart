@@ -47,6 +47,9 @@ class ChaCha20Ffi extends ChaCha20 {
     int counter = 0,
   }) {
     final dataLen = data.length;
+    if (dataLen == 0) {
+      return Uint8List(0);
+    }
     final pData = malloc<Uint8>(dataLen);
     final pKey = malloc<Uint8>(32);
     final pNonce = malloc<Uint8>(12);
@@ -60,6 +63,8 @@ class ChaCha20Ffi extends ChaCha20 {
       }
       return Uint8List.fromList(pData.asTypedList(dataLen));
     } finally {
+      pData.asTypedList(dataLen).fillRange(0, dataLen, 0);
+      pKey.asTypedList(32).fillRange(0, 32, 0);
       malloc.free(pData);
       malloc.free(pKey);
       malloc.free(pNonce);
